@@ -54,6 +54,7 @@ export default function Cotizador({ onGuardada, irAlHistorial, idParaEditar, alT
   const [incluye, setIncluye] = useState('');
   const [noIncluye, setNoIncluye] = useState('');
   const [formaPago, setFormaPago] = useState('');
+  const [comentario, setComentario] = useState('');
 
   const [cotizacionGuardadaId, setCotizacionGuardadaId] = useState(null);
   const [toast, setToast] = useState(null);
@@ -131,6 +132,7 @@ export default function Cotizador({ onGuardada, irAlHistorial, idParaEditar, alT
         setIncluye(data.incluye || '');
         setNoIncluye(data.no_incluye || '');
         setFormaPago(data.forma_pago || '');
+        setComentario(data.comentario || '');
 
         setCotizacionGuardadaId(data.id);
         setResetCount((n) => n + 1); // fuerza que los combobox se remonten ya con estos valores
@@ -187,6 +189,7 @@ export default function Cotizador({ onGuardada, irAlHistorial, idParaEditar, alT
     setIncluye('');
     setNoIncluye('');
     setFormaPago('');
+    setComentario('');
     setCotizacionGuardadaId(null);
     setToast(null);
     setResetCount((n) => n + 1);
@@ -265,6 +268,7 @@ export default function Cotizador({ onGuardada, irAlHistorial, idParaEditar, alT
         incluye,
         no_incluye: noIncluye,
         forma_pago: formaPago,
+        comentario: comentario || null,
         nombre_producto_pdf: nombrePdf || null,
       };
 
@@ -504,6 +508,10 @@ export default function Cotizador({ onGuardada, irAlHistorial, idParaEditar, alT
             <div className="field">
               <label>Forma de pago</label>
               <textarea rows={2} value={formaPago} onChange={(e) => setFormaPago(e.target.value)} />
+            </div>
+            <div className="field">
+              <label>Comentario (uso interno — no aparece en el PDF)</label>
+              <textarea rows={2} value={comentario} onChange={(e) => setComentario(e.target.value)} />
             </div>
           </div>
         </div>

@@ -43,7 +43,12 @@ export default function Historial({ recargarTrigger = 0, onEditar }) {
   }, [token, filtro, recargarTrigger]);
 
   const texto = buscar.trim().toLowerCase();
-  const filtradas = cotizaciones.filter((c) => !texto || (c.cliente?.nombre || '').toLowerCase().includes(texto));
+  const filtradas = cotizaciones.filter((c) => {
+    if (!texto) return true;
+    const enCliente = (c.cliente?.nombre || '').toLowerCase().includes(texto);
+    const enProducto = (c.producto?.nombre || '').toLowerCase().includes(texto);
+    return enCliente || enProducto;
+  });
 
   function verDetalle(id) {
     api
@@ -94,7 +99,7 @@ export default function Historial({ recargarTrigger = 0, onEditar }) {
           ))}
           <input
             type="text"
-            placeholder="Buscar por cliente..."
+            placeholder="Buscar por cliente o producto ..."
             value={buscar}
             onChange={(e) => setBuscar(e.target.value)}
             className="ml-auto border border-jbr-border rounded-md px-3 py-1.5 text-[13px] min-w-[220px]"

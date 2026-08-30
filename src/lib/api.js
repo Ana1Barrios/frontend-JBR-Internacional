@@ -2,11 +2,6 @@ import { supabase } from './supabaseClient.js';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
-// Evita renovaciones concurrentes: si varias llamadas pegan un 401 al mismo
-// tiempo (posible ahora que Cotizador e Historial quedan montados juntos),
-// todas comparten la MISMA promesa de refreshSession() en vez de disparar
-// una renovación cada una — eso es lo que puede terminar invalidando la
-// sesión entera si Supabase detecta refrescos concurrentes.
 let refrescoEnCurso = null;
 function refrescarSesion() {
   if (!refrescoEnCurso) {
@@ -17,10 +12,6 @@ function refrescarSesion() {
   return refrescoEnCurso;
 }
 
-/**
- * apiFetch: único punto de contacto con el backend Express para respuestas
- * en JSON (todo excepto el PDF, que se maneja aparte en abrirPdf()).
- */
 async function apiFetch(token, path, { method = 'GET', body } = {}, _reintentado = false) {
   const res = await fetch(`${API_URL}${path}`, {
     method,
@@ -36,8 +27,6 @@ async function apiFetch(token, path, { method = 'GET', body } = {}, _reintentado
   const data = await res.json().catch(() => null);
 
   if (res.status === 401 && !_reintentado) {
-    // Log del error real del backend, para diagnosticar por consola aunque
-    // la UI termine mostrando el mensaje genérico de sesión vencida.
     console.warn(`[api] 401 en ${path}:`, data?.error || '(sin mensaje)');
 
     const { data: refrescado, error } = await refrescarSesion();
@@ -56,10 +45,6 @@ async function apiFetch(token, path, { method = 'GET', body } = {}, _reintentado
   return data;
 }
 
-/**
- * abrirPdf: descarga el PDF como blob (NO como JSON) y lo abre en una
- * pestaña nueva. Comparte la misma lógica de reintento por token vencido.
- */
 async function abrirPdf(token, id, _reintentado = false) {
   const res = await fetch(`${API_URL}/api/cotizaciones/${id}/pdf`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -77,7 +62,6 @@ async function abrirPdf(token, id, _reintentado = false) {
   }
 
   if (!res.ok || contentType.includes('application/json')) {
-    // Error real del backend (404 "no encontrada", 500, etc.) SÍ viene en JSON.
     const data = await res.json().catch(() => null);
     throw new Error(data?.error || `Error ${res.status} al generar el PDF`);
   }
@@ -85,13 +69,40 @@ async function abrirPdf(token, id, _reintentado = false) {
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   window.open(url, '_blank');
-  // No revocamos el object URL enseguida: la pestaña nueva lo sigue usando.
+}
+
+async function subirDocumentoImpl(token, { operacion_id, tipo_documento, notas, archivo }, _reintentado = false) {
+  const formData = new FormData();
+  formData.append('operacion_id', operacion_id);
+  formData.append('tipo_documento', tipo_documento);
+  if (notas) formData.append('notas', notas);
+  formData.append('archivo', archivo);
+
+  const res = await fetch(`${API_URL}/api/documentos`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: formData,
+  });
+
+  const data = await res.json().catch(() => null);
+
+  if (res.status === 401 && !_reintentado) {
+    const { data: refrescado, error } = await refrescarSesion();
+    if (!error && refrescado?.session?.access_token) {
+      return subirDocumentoImpl(refrescado.session.access_token, { operacion_id, tipo_documento, notas, archivo }, true);
+    }
+    throw new Error('Tu sesión expiró. Cerrá sesión y volvé a ingresar.');
+  }
+
+  if (!res.ok) throw new Error(data?.error || `Error ${res.status} al subir el documento`);
+  return data;
 }
 
 export const api = {
   // ---- Clientes ----
   buscarClientes: (token, nombre) =>
     apiFetch(token, `/api/clientes${nombre ? `?nombre=${encodeURIComponent(nombre)}` : ''}`),
+  listarClientes: (token) => apiFetch(token, '/api/clientes'),
   crearCliente: (token, cliente) =>
     apiFetch(token, '/api/clientes', { method: 'POST', body: cliente }),
   actualizarCliente: (token, id, cliente) =>
@@ -100,8 +111,11 @@ export const api = {
   // ---- Proveedores ----
   buscarProveedores: (token, nombre) =>
     apiFetch(token, `/api/proveedores${nombre ? `?nombre=${encodeURIComponent(nombre)}` : ''}`),
+  listarProveedores: (token) => apiFetch(token, '/api/proveedores'),
   crearProveedor: (token, proveedor) =>
     apiFetch(token, '/api/proveedores', { method: 'POST', body: proveedor }),
+  actualizarProveedor: (token, id, proveedor) =>
+    apiFetch(token, `/api/proveedores/${id}`, { method: 'PUT', body: proveedor }),
 
   // ---- Productos ----
   buscarProductos: (token, nombre) =>
@@ -119,5 +133,25 @@ export const api = {
     apiFetch(token, `/api/cotizaciones/${id}`, { method: 'PUT', body: cotizacion }),
   cambiarEstadoCotizacion: (token, id, estado) =>
     apiFetch(token, `/api/cotizaciones/${id}/estado`, { method: 'PATCH', body: { estado } }),
+  actualizarComentarioCotizacion: (token, id, comentario) =>
+    apiFetch(token, `/api/cotizaciones/${id}/comentario`, { method: 'PATCH', body: { comentario } }),
   abrirPdf: (token, id) => abrirPdf(token, id),
+
+  // ---- Operaciones ----
+  listarOperaciones: (token, { estado } = {}) =>
+    apiFetch(token, `/api/operaciones${estado ? `?estado=${encodeURIComponent(estado)}` : ''}`),
+  obtenerOperacion: (token, id) => apiFetch(token, `/api/operaciones/${id}`),
+  cambiarEstadoOperacion: (token, id, estado, fecha) =>
+    apiFetch(token, `/api/operaciones/${id}/estado`, { method: 'PATCH', body: fecha ? { estado, fecha } : { estado } }),
+
+  // ---- Documentos ----
+  listarDocumentos: (token, operacionId) =>
+    apiFetch(token, `/api/documentos?operacion_id=${operacionId}`),
+  obtenerUrlDocumento: (token, id) => apiFetch(token, `/api/documentos/${id}/url`),
+  eliminarDocumento: (token, id) => apiFetch(token, `/api/documentos/${id}`, { method: 'DELETE' }),
+  subirDocumento: (token, { operacion_id, tipo_documento, notas, archivo }, _reintentado = false) =>
+    subirDocumentoImpl(token, { operacion_id, tipo_documento, notas, archivo }, _reintentado),
+
+  // ---- Dashboard ----
+  obtenerDashboard: (token) => apiFetch(token, '/api/dashboard'),
 };

@@ -4,12 +4,18 @@ import Logo from './components/Logo.jsx';
 import Login from './pages/Login.jsx';
 import Cotizador from './pages/Cotizador.jsx';
 import Historial from './pages/Historial.jsx';
+import Operaciones from './pages/Operaciones.jsx';
+import OperacionDetalle from './pages/OperacionDetalle.jsx';
+import Clientes from './pages/Clientes.jsx';
+import Proveedores from './pages/Proveedores.jsx';
 
 export default function App() {
   const { session, cargando, logout, usuario } = useAuth();
   const [pantalla, setPantalla] = useState('nueva');
   const [refrescarHistorial, setRefrescarHistorial] = useState(0);
   const [idParaEditar, setIdParaEditar] = useState(null);
+  const [operacionSeleccionada, setOperacionSeleccionada] = useState(null);
+  const [refrescarOperaciones, setRefrescarOperaciones] = useState(0);
 
   function editarCotizacion(id) {
     setIdParaEditar(id);
@@ -28,7 +34,7 @@ export default function App() {
         <div className="flex items-center gap-3">
           <Logo />
           <div>
-            <h1 className="text-[16px] font-semibold m-0">Cotizador — JBR Internacional</h1>
+            <h1 className="text-[16px] font-semibold m-0">JBR Internacional</h1>
             <div className="text-[12px] opacity-75 mt-0.5">{usuario?.email}</div>
           </div>
         </div>
@@ -52,7 +58,34 @@ export default function App() {
           }`}
           onClick={() => setPantalla('historial')}
         >
-          Historial
+          Historial de Cotizaciones
+        </button>
+        <button
+          className={`px-[18px] py-3 text-[13px] border-b-[3px] ${
+            pantalla === 'operaciones' ? 'text-white border-jbr-amber font-semibold' : 'text-white/75 border-transparent'
+          }`}
+          onClick={() => {
+            setOperacionSeleccionada(null);
+            setPantalla('operaciones');
+          }}
+        >
+          Bitácora de Operaciones
+        </button>
+        <button
+          className={`px-[18px] py-3 text-[13px] border-b-[3px] ${
+            pantalla === 'clientes' ? 'text-white border-jbr-amber font-semibold' : 'text-white/75 border-transparent'
+          }`}
+          onClick={() => setPantalla('clientes')}
+        >
+          Clientes
+        </button>
+        <button
+          className={`px-[18px] py-3 text-[13px] border-b-[3px] ${
+            pantalla === 'proveedores' ? 'text-white border-jbr-amber font-semibold' : 'text-white/75 border-transparent'
+          }`}
+          onClick={() => setPantalla('proveedores')}
+        >
+          Proveedores
         </button>
       </nav>
 
@@ -67,6 +100,25 @@ export default function App() {
         </div>
         <div className={pantalla === 'historial' ? '' : 'hidden'}>
           <Historial recargarTrigger={refrescarHistorial} onEditar={editarCotizacion} />
+        </div>
+        <div className={pantalla === 'operaciones' ? '' : 'hidden'}>
+          {operacionSeleccionada ? (
+            <OperacionDetalle
+              operacionId={operacionSeleccionada}
+              onVolver={() => {
+                setOperacionSeleccionada(null);
+                setRefrescarOperaciones((n) => n + 1);
+              }}
+            />
+          ) : (
+            <Operaciones onVerDetalle={setOperacionSeleccionada} recargarTrigger={refrescarOperaciones} />
+          )}
+        </div>
+        <div className={pantalla === 'clientes' ? '' : 'hidden'}>
+          <Clientes />
+        </div>
+        <div className={pantalla === 'proveedores' ? '' : 'hidden'}>
+          <Proveedores />
         </div>
       </main>
     </div>

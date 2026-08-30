@@ -29,4 +29,8 @@
   .badge-pendiente { @apply bg-jbr-pending-bg text-jbr-pending; }
   .badge-confirmada { @apply bg-jbr-ok-bg text-jbr-ok; }
   .badge-rechazada { @apply bg-jbr-rejected-bg text-jbr-rejected; }
+  .badge-en-fabrica { @apply bg-jbr-pending-bg text-jbr-pending; }
+  .badge-en-transito { @apply bg-jbr-transit-bg text-jbr-transit; }
+  .badge-en-aduana { @apply bg-jbr-customs-bg text-jbr-customs; }
+  .badge-entregado { @apply bg-jbr-ok-bg text-jbr-ok; }
 }

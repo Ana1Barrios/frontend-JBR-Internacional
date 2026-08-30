@@ -17,6 +17,10 @@ export default {
         'jbr-pending-bg': '#fdf1de',
         'jbr-rejected': '#b64d4d',
         'jbr-rejected-bg': '#fbe8e8',
+        'jbr-transit': '#2f6f8f',
+        'jbr-transit-bg': '#e5eef3',
+        'jbr-customs': '#8a5c2b',
+        'jbr-customs-bg': '#f7ecd9',
       },
       fontFamily: {
         sans: ['Segoe UI', 'system-ui', '-apple-system', 'sans-serif'],
